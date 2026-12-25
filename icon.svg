@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Approval insight">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#18324a"/>
+  <path d="M32 8.5 49 14v14.5c0 11-6.8 19.8-17 24-10.2-4.2-17-13-17-24V14z" fill="#eef7fb"/>
+  <circle cx="29.5" cy="29" r="8.5" fill="none" stroke="#18324a" stroke-width="4"/>
+  <path d="m35.8 35.5 8.2 8.2" fill="none" stroke="#18324a" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="29.5" cy="29" r="2.7" fill="#3f8fb0"/>
+</svg>

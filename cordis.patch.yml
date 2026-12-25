@@ -1,0 +1,5 @@
+- insert:
+    - id: approval-insight
+      name: dsh-approval-insight
+      config:
+        timeoutMs: 30000
