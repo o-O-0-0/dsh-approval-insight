@@ -110,23 +110,27 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function pendingReasonText(pending) {
-      const parts = []
-      if (pending && typeof pending.reason === 'string') parts.push(pending.reason)
+    function approvalReasonCandidates(pending) {
+      const out = []
+      if (pending && typeof pending.reason === 'string') out.push(pending.reason.trim())
       if (pending && pending.displayReason && typeof pending.displayReason === 'object') {
         for (const value of Object.values(pending.displayReason)) {
-          if (typeof value === 'string') parts.push(value)
+          if (typeof value === 'string') out.push(value.trim())
         }
       }
-      return parts.join('\n')
+      return out.filter(function (text) { return text.length > 0 })
     }
 
     function describeDecisionEffects(pending) {
       if (!pending || typeof pending !== 'object') return { kind: 'unknown', mode: '' }
-      const text = pendingReasonText(pending)
-      const escalation = /escalate sandbox to\s+([A-Za-z0-9_-]+)/i.exec(text)
-      if (escalation) return { kind: 'escalation', mode: escalation[1] }
-      if (/auto[\s-]?review/i.test(text)) return { kind: 'auto-review', mode: '' }
+      const candidates = approvalReasonCandidates(pending)
+      for (const text of candidates) {
+        if (/^Auto review(?:\s|$)/i.test(text)) return { kind: 'auto-review', mode: '' }
+      }
+      for (const text of candidates) {
+        const escalation = /^escalate sandbox to\s+([A-Za-z0-9_-]+)/i.exec(text)
+        if (escalation) return { kind: 'escalation', mode: escalation[1] }
+      }
       return { kind: 'generic', mode: '' }
     }
 
@@ -313,6 +317,7 @@ window.__ModuleLoader__.load({
       '.dsh-approval-insight-full { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }',
       '.dsh-approval-insight-preview { color: var(--dsw-alias-label-tertiary); font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Consolas, monospace); font-size: 12px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
       '.dsh-approval-insight-details { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--dsw-alias-border-l2); padding-top: 10px; margin-top: 2px; }',
+      '.dsh-approval-insight-details[hidden] { display: none !important; }',
       '.dsh-approval-insight-section-title { margin: 0; color: var(--dsw-alias-label-primary); font-size: 12px; font-weight: 600; line-height: 18px; }',
       '.dsh-approval-insight-text { margin: 4px 0 0; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; overflow-wrap: anywhere; }',
       '.dsh-approval-insight-pre { margin: 4px 0 0; padding: 8px 10px; max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 8px; background: color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); color: var(--dsw-alias-label-secondary); font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Consolas, monospace); font-size: 12px; line-height: 18px; }',

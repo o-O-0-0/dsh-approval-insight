@@ -6,14 +6,14 @@ import { readFileSync } from 'node:fs'
 
 const clientSource = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
 
-function loadClient() {
+function loadClient(reactOverride) {
   let captured
   const sandbox = {
     window: { __ModuleLoader__: { load(definition) { captured = definition } } },
     console,
   }
   vm.runInNewContext(clientSource, sandbox, { filename: 'client.js' })
-  const stubReact = {
+  const stubReact = reactOverride || {
     createElement() { return null },
     useState() { return [null, () => {}] },
     useEffect() {},
@@ -30,6 +30,146 @@ function loadClient() {
 
 const sample = loadClient()
 const t = sample.__test
+
+
+function createTestRenderer(snapshot = makeSnapshot()) {
+  let hooks = null
+  const react = {
+    createElement(type, props, ...children) {
+      return {
+        type,
+        props: props || {},
+        children: children.flat(Infinity).filter((child) => child !== null && child !== undefined && child !== false),
+      }
+    },
+    useState(init) { return hooks.useState(init) },
+    useEffect(fn, deps) { return hooks.useEffect(fn, deps) },
+    useMemo(fn, deps) { return hooks.useMemo(fn, deps) },
+    useRef(init) { return hooks.useRef(init) },
+    useSyncExternalStore(sub, get) { return hooks.getSnapshot(get) },
+    useId() { return hooks.useId() },
+  }
+  const mod = loadClient(react)
+  const dicts = mod.__test.dictionaries
+  let pendingMap = new Map()
+  let localeSnapshot = { active: 'zh' }
+  const pendingSource = { getSnapshot() { return pendingMap }, subscribe() { return () => {} } }
+  const localeService = { getSnapshot() { return localeSnapshot }, subscribe() { return () => {} } }
+  let component = null
+  mod.apply({
+    effect(fn) { return fn() },
+    locale: { getSnapshot() { return localeService.getSnapshot() }, subscribe() { return () => {} }, register() { return () => {} } },
+    slots: { inject(_key, cb) { return cb() }, register(_options, comp) { component = comp; return () => {} } },
+    uiSession: { pendingInteractions: pendingSource },
+  })
+  const stateSlots = []
+  const refSlots = []
+  const memoSlots = []
+  const effectSlots = []
+  let dirty = false
+  let tree = null
+  let currentProps = null
+  const sameDeps = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => Object.is(v, b[i]))
+  const t = (key, params) => {
+    const dict = dicts[localeSnapshot.active === 'en' ? 'en' : 'zh']
+    let value = dict[key] ?? key
+    if (params) value = value.replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match))
+    return value
+  }
+  function renderNow() {
+    let cursor = 0
+    hooks = {
+      useState(init) {
+        const i = cursor++
+        if (!(i in stateSlots)) stateSlots[i] = { value: typeof init === 'function' ? init() : init }
+        const slot = stateSlots[i]
+        return [slot.value, (next) => {
+          const value = typeof next === 'function' ? next(slot.value) : next
+          if (!Object.is(value, slot.value)) { slot.value = value; dirty = true }
+        }]
+      },
+      useRef(init) {
+        const i = cursor++
+        if (!(i in refSlots)) refSlots[i] = { current: init }
+        return refSlots[i]
+      },
+      useMemo(fn, deps) {
+        const i = cursor++
+        const prev = memoSlots[i]
+        if (!prev || !sameDeps(prev.deps, deps)) memoSlots[i] = { value: fn(), deps }
+        return memoSlots[i].value
+      },
+      useEffect(fn, deps) {
+        const i = cursor++
+        const prev = effectSlots[i]
+        if (!prev || !sameDeps(prev.deps, deps)) effectSlots[i] = { deps, fn, cleanup: prev ? prev.cleanup : undefined, pending: true }
+      },
+      getSnapshot(get) { return get() },
+      useId() { return ':r0:' },
+    }
+    tree = component(currentProps)
+    hooks = null
+    for (const slot of effectSlots) {
+      if (slot && slot.pending) {
+        if (typeof slot.cleanup === 'function') slot.cleanup()
+        slot.cleanup = slot.fn()
+        slot.pending = false
+      }
+    }
+  }
+  function flush() {
+    let guard = 0
+    while (dirty && guard++ < 20) {
+      dirty = false
+      renderNow()
+    }
+  }
+  function mount(extra = {}) {
+    currentProps = {
+      callId: 'inner-call', sessionId: 's1',
+      useChat: (selector) => selector(snapshot),
+      t,
+      ...extra,
+    }
+    dirty = false
+    renderNow()
+    flush()
+    return tree
+  }
+  function setPending(pending) {
+    pendingMap = pending ? new Map([[currentProps.sessionId, pending]]) : new Map()
+    dirty = true
+    flush()
+  }
+  function findAll(node, predicate, out = []) {
+    if (node === null || node === undefined) return out
+    if (Array.isArray(node)) { for (const item of node) findAll(item, predicate, out); return out }
+    if (typeof node === 'object') {
+      if (predicate(node)) out.push(node)
+      findAll(node.children, predicate, out)
+    }
+    return out
+  }
+  function textOf(node) {
+    if (typeof node === 'string') return node
+    if (typeof node === 'number') return String(node)
+    if (!node) return ''
+    if (Array.isArray(node)) return node.map(textOf).join('')
+    return textOf(node.children)
+  }
+  function button(label) {
+    return findAll(tree, (node) => node.type === 'button' && textOf(node).trim() === label)[0]
+  }
+  function click(label) {
+    const found = button(label)
+    assert.ok(found, 'button ' + label + ' present')
+    found.props.onClick()
+    dirty = true
+    flush()
+    return tree
+  }
+  return { mount, setPending, findAll, textOf, button, click, getTree: () => tree }
+}
 
 function makeSnapshot() {
   const nodes = new Map()
@@ -223,6 +363,69 @@ test('summarizeReasoning normalizes whitespace, keeps short text, and bounds lon
   assert.ok(trimmed.endsWith('。'))
   assert.equal(t.summarizeReasoning(''), '')
 })
+
+
+test('describeDecisionEffects anchors on DSH structured prefixes, not phrases inside model reasons', () => {
+  const autoWithPhrase = t.describeDecisionEffects({
+    kind: 'approval', key: 'approval:a',
+    reason: 'Auto review denied tool "pwsh": the call would escalate sandbox to workspace-write',
+    displayReason: { zh: 'Auto review 拒绝了此调用：该调用会把 sandbox 升级到 workspace-write' },
+  })
+  assert.equal(autoWithPhrase.kind, 'auto-review')
+  assert.equal(autoWithPhrase.mode, '')
+  const genericWithPhrase = t.describeDecisionEffects({
+    kind: 'approval', key: 'approval:b',
+    reason: 'this operation could escalate sandbox to workspace-write if allowed',
+  })
+  assert.equal(genericWithPhrase.kind, 'generic')
+  const displayAutoWithPhrase = t.describeDecisionEffects({
+    kind: 'approval', key: 'approval:c', reason: '',
+    displayReason: { en: 'Auto review denied this call: it would escalate sandbox to workspace-write' },
+  })
+  assert.equal(displayAutoWithPhrase.kind, 'auto-review')
+  assert.equal(displayAutoWithPhrase.mode, '')
+})
+
+test('rendered approval detail starts collapsed, expands summary, reveals full content on link, and resets for a new request', () => {
+  const snap = makeSnapshot()
+  const longReasoning = 'Lead sentence. ' + 'x'.repeat(300) + ' TAIL_SENTINEL_XYZ'
+  snap.nodes.get('assistant-1').data.blocks[0].text = longReasoning
+  const h = createTestRenderer(snap)
+  h.mount()
+  const pending = {
+    kind: 'approval', key: 'approval:1', sessionId: 's1', callId: 'inner-call',
+    reason: 'Auto review denied tool "pwsh": not needed',
+    displayReason: { zh: 'Auto review 拒绝了此调用：not needed' },
+  }
+  h.setPending(pending)
+  const details = () => h.findAll(h.getTree(), (node) => node.props && node.props.className === 'dsh-approval-insight-details')[0]
+  const style = () => h.findAll(h.getTree(), (node) => node.type === 'style')[0]
+  assert.ok(details())
+  assert.equal(details().props.hidden, true)
+  assert.match(h.textOf(style()), /dsh-approval-insight-details\[hidden\]\s*\{[^}]*display:\s*none !important/)
+  assert.ok(h.button('查看依据'))
+  assert.equal(h.button('查看依据').props.className, 'dsh-approval-insight-link')
+  assert.equal(h.button('收起'), undefined)
+
+  h.click('查看依据')
+  assert.equal(details().props.hidden, false)
+  assert.ok(h.button('收起'))
+  assert.equal(h.textOf(h.getTree()).includes('TAIL_SENTINEL_XYZ'), false)
+  assert.ok(h.textOf(h.getTree()).includes('Lead sentence.'))
+  assert.ok(h.textOf(h.getTree()).includes('放行与拒绝'))
+  assert.ok(h.button('查看完整内容'))
+
+  h.click('查看完整内容')
+  assert.ok(h.button('收起完整内容'))
+  assert.equal(h.textOf(h.getTree()).includes('TAIL_SENTINEL_XYZ'), true)
+
+  h.setPending({ ...pending, key: 'approval:2' })
+  assert.equal(details().props.hidden, true)
+  assert.ok(h.button('查看依据'))
+  assert.equal(h.button('收起完整内容'), undefined)
+  assert.equal(h.textOf(h.getTree()).includes('TAIL_SENTINEL_XYZ'), false)
+})
+
 
 test('client dictionaries have the same non-empty keys', () => {
   const dicts = t.dictionaries
