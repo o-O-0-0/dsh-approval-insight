@@ -182,3 +182,43 @@ test('previewArgs shows a shell command, terminal text, or compact args and is s
   assert.ok(long.length <= 200)
   assert.ok(long.endsWith('…'))
 })
+
+test('apply registers the locale dictionary and shadows the approval detail slot at priority -100', () => {
+  const calls = { locale: null, injectKey: null, options: null, component: null }
+  const ctx = {
+    effect(fn) { return fn() },
+    locale: {
+      register(ns, dict) { calls.locale = { ns, dict }; return () => {} },
+      getSnapshot() { return { active: 'en' } },
+      subscribe() { return () => {} },
+    },
+    slots: {
+      inject(key, callback) { calls.injectKey = key; return callback() },
+      register(options, component) { calls.options = options; calls.component = component; return () => {} },
+    },
+    uiSession: {
+      pendingInteractions: { getSnapshot() { return new Map() }, subscribe() { return () => {} } },
+    },
+  }
+  sample.apply(ctx)
+  assert.ok(calls.locale)
+  assert.equal(calls.locale.ns, 'approvalInsight')
+  assert.ok(calls.locale.dict.zh && calls.locale.dict.en)
+  assert.equal(calls.injectKey, 'conversation.approval.detail')
+  assert.equal(calls.options.name, 'conversation.approval.detail')
+  assert.equal(calls.options.priority, -100)
+  assert.equal(calls.options.locale, 'approvalInsight')
+  assert.equal(typeof calls.component, 'function')
+})
+
+test('client dictionaries have the same non-empty keys', () => {
+  const dicts = t.dictionaries
+  assert.ok(dicts && dicts.zh && dicts.en)
+  assert.deepEqual(Object.keys(dicts.zh).sort(), Object.keys(dicts.en).sort())
+  for (const key of Object.keys(dicts.zh)) {
+    assert.equal(typeof dicts.zh[key], 'string')
+    assert.equal(typeof dicts.en[key], 'string')
+    assert.ok(dicts.zh[key].length > 0, 'empty zh ' + key)
+    assert.ok(dicts.en[key].length > 0, 'empty en ' + key)
+  }
+})
