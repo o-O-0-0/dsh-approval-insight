@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Approval insight",
-    "description": "Open an approval card to expand the call’s turn, step, call chain, conversation-visible reasoning and arguments, plus what Allow once and Reject mean. The optional AI explanation calls the current session’s model and is labelled as speculation. Approval rules and decisions are unchanged."
+    "description": "Open an approval card to see the call’s step, call chain and a concise summary of the visible reasoning in that step (an underlined “View full content” link expands the full reasoning and arguments). Also shows what Allow once and Reject mean. The optional AI explanation calls the current session’s model once and is labelled as speculation; approval rules and decisions are unchanged."
   }
 }
