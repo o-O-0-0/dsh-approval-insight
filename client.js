@@ -211,6 +211,18 @@ window.__ModuleLoader__.load({
       return raw
     }
 
+    function summarizeReasoning(text, max = 220) {
+      const normalized = typeof text === 'string' ? text.replace(/\s+/g, ' ').trim() : ''
+      if (normalized.length <= max) return normalized
+      let cut = -1
+      for (const mark of ['。', '！', '？', '.', '!', '?', '；', ';']) {
+        const index = normalized.lastIndexOf(mark, max - 1)
+        if (index > cut) cut = index
+      }
+      if (cut >= Math.floor(max * 0.5)) return normalized.slice(0, cut + 1)
+      return normalized.slice(0, max - 1) + '…'
+    }
+
     const NS = 'approvalInsight'
 
     const dictionaries = {
@@ -223,6 +235,8 @@ window.__ModuleLoader__.load({
         noReasoning: '本步骤未记录可见的思考内容。',
         assistantTitle: '助手说明',
         callTitle: '调用内容',
+        viewFullContent: '查看完整内容',
+        hideFullContent: '收起完整内容',
         effectsTitle: '放行与拒绝',
         allowLabel: '允许一次',
         denyLabel: '拒绝',
@@ -257,6 +271,8 @@ window.__ModuleLoader__.load({
         noReasoning: 'No visible reasoning was recorded for this step.',
         assistantTitle: 'Assistant text',
         callTitle: 'Call details',
+        viewFullContent: 'View full content',
+        hideFullContent: 'Hide full content',
         effectsTitle: 'Allow once vs. reject',
         allowLabel: 'Allow once',
         denyLabel: 'Reject',
@@ -292,6 +308,9 @@ window.__ModuleLoader__.load({
       '.dsh-approval-insight-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent); }',
       '.dsh-approval-insight-btn:disabled { opacity: .55; cursor: default; }',
       '.dsh-approval-insight-btn:focus-visible { outline: 2px solid var(--dsw-alias-label-primary); outline-offset: 2px; }',
+      '.dsh-approval-insight-link { appearance: none; border: 0; padding: 0; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }',
+      '.dsh-approval-insight-link:focus-visible { outline: 2px solid var(--dsw-alias-label-primary); outline-offset: 2px; border-radius: 2px; }',
+      '.dsh-approval-insight-full { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }',
       '.dsh-approval-insight-preview { color: var(--dsw-alias-label-tertiary); font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Consolas, monospace); font-size: 12px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
       '.dsh-approval-insight-details { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--dsw-alias-border-l2); padding-top: 10px; margin-top: 2px; }',
       '.dsh-approval-insight-section-title { margin: 0; color: var(--dsw-alias-label-primary); font-size: 12px; font-weight: 600; line-height: 18px; }',
@@ -341,6 +360,7 @@ window.__ModuleLoader__.load({
         const effect = React.useMemo(function () { return describeDecisionEffects(pending) }, [pending])
         const requestKey = (pending && pending.key ? pending.key : 'no-pending') + '|' + (callId || '') + '|' + effect.kind
         const [expanded, setExpanded] = React.useState(false)
+        const [showFull, setShowFull] = React.useState(false)
         const [ai, setAi] = React.useState(EMPTY_AI)
         const controllerRef = React.useRef(null)
         const cacheRef = React.useRef(new Map())
@@ -350,6 +370,7 @@ window.__ModuleLoader__.load({
 
         React.useEffect(function () {
           setExpanded(false)
+          setShowFull(false)
           const cached = cacheRef.current.get(requestKey)
           setAi(cached
             ? { key: requestKey, status: 'done', result: cached.result, model: cached.model, error: '' }
@@ -423,21 +444,36 @@ window.__ModuleLoader__.load({
 
         const detailsChildren = []
         if (context) {
-          detailsChildren.push(React.createElement('div', { key: 'reasoning' },
-            React.createElement('div', { className: 'dsh-approval-insight-section-title' }, t('reasoningTitle')),
-            context.reasoning
-              ? React.createElement('div', { className: 'dsh-approval-insight-text' }, context.reasoning)
-              : React.createElement('p', { className: 'dsh-approval-insight-muted' }, t('noReasoning'))
-          ))
+          const summary = summarizeReasoning(context.reasoning)
+          const fullParts = []
+          if (context.reasoning) {
+            fullParts.push(React.createElement('div', { key: 'reasoning-full' },
+              React.createElement('div', { className: 'dsh-approval-insight-section-title' }, t('reasoningTitle')),
+              React.createElement('div', { className: 'dsh-approval-insight-text' }, context.reasoning)
+            ))
+          }
           if (context.assistantText) {
-            detailsChildren.push(React.createElement('div', { key: 'assistant' },
+            fullParts.push(React.createElement('div', { key: 'assistant' },
               React.createElement('div', { className: 'dsh-approval-insight-section-title' }, t('assistantTitle')),
               React.createElement('div', { className: 'dsh-approval-insight-text' }, context.assistantText)
             ))
           }
-          detailsChildren.push(React.createElement('div', { key: 'call' },
+          fullParts.push(React.createElement('div', { key: 'call' },
             React.createElement('div', { className: 'dsh-approval-insight-section-title' }, t('callTitle')),
             React.createElement('pre', { className: 'dsh-approval-insight-pre' }, prettyArgs(context.argsRaw))
+          ))
+          detailsChildren.push(React.createElement('div', { key: 'reasoning' },
+            React.createElement('div', { className: 'dsh-approval-insight-section-title' }, t('reasoningTitle')),
+            summary
+              ? React.createElement('div', { className: 'dsh-approval-insight-text' }, summary)
+              : React.createElement('p', { className: 'dsh-approval-insight-muted' }, t('noReasoning')),
+            React.createElement('button', {
+              type: 'button',
+              className: 'dsh-approval-insight-link',
+              'aria-expanded': showFull,
+              onClick: function () { setShowFull(function (value) { return !value }) },
+            }, t(showFull ? 'hideFullContent' : 'viewFullContent')),
+            showFull ? React.createElement('div', { className: 'dsh-approval-insight-full' }, fullParts) : null
           ))
         }
         detailsChildren.push(React.createElement('div', { key: 'effects' },
@@ -489,7 +525,7 @@ window.__ModuleLoader__.load({
             React.createElement('span', { className: 'dsh-approval-insight-where' }, whereText),
             React.createElement('button', {
               type: 'button',
-              className: 'dsh-approval-insight-btn',
+              className: 'dsh-approval-insight-link',
               'aria-expanded': expanded,
               'aria-controls': detailsId,
               onClick: function () { setExpanded(function (value) { return !value }) },
@@ -529,6 +565,7 @@ window.__ModuleLoader__.load({
         dictionaries,
         isExplainResult,
         prettyArgs,
+        summarizeReasoning,
       },
     }
   },

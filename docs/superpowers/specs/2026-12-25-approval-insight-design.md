@@ -1,6 +1,8 @@
 # Approval Insight 设计文档
 
-日期：2026-12-25　状态：待用户确认（设计稿）　目标运行环境：DSH 0.3.0-rc.5（desktop profile）
+日期：2026-12-25　状态：已确认，并按用户追加反馈修订　目标运行环境：DSH 0.3.0-rc.5（desktop profile）
+
+> 2026-12-25 用户追加要求：审批内容太冗杂时只给「精炼总结后的思考内容」；思考区默认显示 ≤220 字符的自动节选摘要，摘要下方用带下划线的文字链接「查看完整内容」，由用户主动点击后才展开原始 reasoning、助手说明与调用参数。顶部「查看依据」也使用带下划线的文字链接而不是药丸按钮。
 
 项目位置：`D:\newProjectOfWebsite\plugins\dsh-approval-insight`（独立 git 仓库，不影响现有网站仓库）。
 暂定包名：`dsh-approval-insight`（2026-12-25 查 npm registry 返回 404；正式发布前再确认）。

@@ -211,6 +211,19 @@ test('apply registers the locale dictionary and shadows the approval detail slot
   assert.equal(typeof calls.component, 'function')
 })
 
+test('summarizeReasoning normalizes whitespace, keeps short text, and bounds long text', () => {
+  assert.equal(t.summarizeReasoning('  Need to  check\n\nthe registry.  '), 'Need to check the registry.')
+  const long = 'a'.repeat(300)
+  const short = t.summarizeReasoning(long)
+  assert.ok(short.length <= 220)
+  assert.ok(short.endsWith('…'))
+  const sents = '一。'.repeat(200)
+  const trimmed = t.summarizeReasoning(sents)
+  assert.ok(trimmed.length <= 220)
+  assert.ok(trimmed.endsWith('。'))
+  assert.equal(t.summarizeReasoning(''), '')
+})
+
 test('client dictionaries have the same non-empty keys', () => {
   const dicts = t.dictionaries
   assert.ok(dicts && dicts.zh && dicts.en)
