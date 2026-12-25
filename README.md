@@ -1,5 +1,7 @@
 # Approval insight
 
+[GitHub repository](https://github.com/o-O-0-0/dsh-approval-insight) · [Issues](https://github.com/o-O-0-0/dsh-approval-insight/issues)
+
 A DeepSeek Harness (DSH) plugin that adds context to approval cards: where the pending call sits in the conversation, a concise summary of the visible reasoning in that step, and what Allow once / Reject mean. An optional, clearly-labelled AI explanation of consequences is available on demand.
 
 It does not change approval policy, approval decisions, or any button on the approval card. It only contributes the approval-detail slot that DSH already renders below the reason.
@@ -28,6 +30,13 @@ Alternatively use the DSH CLI to add this directory to your profile (use the pro
 
 ```sh
 dsh plugin --profile desktop add /absolute/path/to/dsh-approval-insight
+```
+
+To install from the public repository instead, clone it and pass that checkout folder to the same command:
+
+```sh
+git clone https://github.com/o-O-0-0/dsh-approval-insight
+dsh plugin --profile desktop add ./dsh-approval-insight
 ```
 
 No profile files need to be edited by hand.

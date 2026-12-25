@@ -1,5 +1,7 @@
 # 审批洞察（Approval insight）
 
+[GitHub 仓库](https://github.com/o-O-0-0/dsh-approval-insight) · [问题反馈](https://github.com/o-O-0-0/dsh-approval-insight/issues)
+
 一个 DeepSeek Harness（DSH）插件：在审批卡里补充上下文——这次调用位于哪一轮哪一步、当前步骤可见思考的精炼摘要，以及「允许一次／拒绝」分别意味着什么。需要时还可以手动点击，让当前会话模型给出带「推测」标签的后果解读。
 
 插件不改变审批策略、审批决定或卡片上的任何按钮；只接管 DSH 审批卡已有的详情插槽。
@@ -28,6 +30,13 @@
 
 ```sh
 dsh plugin --profile desktop add /absolute/path/to/dsh-approval-insight
+```
+
+也可以从公开仓库克隆后，把克隆下来的目录传给同一个命令：
+
+```sh
+git clone https://github.com/o-O-0-0/dsh-approval-insight
+dsh plugin --profile desktop add ./dsh-approval-insight
 ```
 
 不需要手动编辑 profile 文件。

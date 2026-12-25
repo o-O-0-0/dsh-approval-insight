@@ -46,5 +46,13 @@
     "permission",
     "ui",
     "ai"
-  ]
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/o-O-0-0/dsh-approval-insight.git"
+  },
+  "homepage": "https://github.com/o-O-0-0/dsh-approval-insight#readme",
+  "bugs": {
+    "url": "https://github.com/o-O-0-0/dsh-approval-insight/issues"
+  }
 }
