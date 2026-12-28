@@ -16,7 +16,7 @@
 
 ## 环境要求
 
-- DeepSeek Harness `0.3.0-rc.5`（在此版本构建并测试；manifest 声明 `engines.dsh: ^0.3.0-rc.5`）。客户端依赖 DSH 的 slot 与内部会话数据，后续版本可能需要更新。
+- DeepSeek Harness `0.4.0-rc.1`（本次兼容性更新在此版本验证；manifest 声明 `engines.dsh: ^0.4.0-rc.1`）。客户端依赖 DSH 的 slot 与内部会话数据，后续版本可能需要更新。完成 `connection:authentication` Cordis 键迁移后，不再声明支持 DSH 0.3.x。
 - 没有 npm 运行时依赖、无需构建；Node.js 22+ 仅用于跑测试。
 
 ## 安装
@@ -77,7 +77,7 @@ dsh plugin --profile desktop add ./dsh-approval-insight
 - 如果这次调用不在已加载的 Chat 快照里（例如被分页掉的历史），会明确说明步骤上下文不可用，但仍然显示决策规则。
 - AI 解读由同一会话模型生成（不是独立审查员），只能当作阅读辅助，不是保证，也不能作为安全决策依据。
 - 标题里较长的审批理由由 DSH 原审批卡渲染；本插件不替换整张卡片，也不接管结果处理。
-- 针对 DSH `0.3.0-rc.5` 开发，后续内部 API 变化可能需要更新。
+- 针对 DSH `0.4.0-rc.1` 开发，后续内部 API 变化可能需要更新。
 
 ## 开发
 

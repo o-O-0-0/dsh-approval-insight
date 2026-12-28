@@ -1,11 +1,11 @@
 {
   "name": "dsh-approval-insight",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Expandable approval evidence and optional AI consequence preview for DeepSeek Harness.",
   "license": "MIT",
   "type": "module",
   "engines": {
-    "dsh": "^0.3.0-rc.5"
+    "dsh": "^0.4.0-rc.1"
   },
   "exports": {
     ".": "./index.js",

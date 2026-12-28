@@ -15,6 +15,6 @@ test('package files include the declared bundle patch and runtime entry points',
 test('package manifest targets the running DSH line and has no runtime dependencies', () => {
   assert.equal(pkg.name, 'dsh-approval-insight')
   assert.equal(pkg.license, 'MIT')
-  assert.equal(pkg.engines.dsh, '^0.3.0-rc.5')
+  assert.equal(pkg.engines.dsh, '^0.4.0-rc.1')
   assert.equal(pkg.dependencies, undefined)
 })

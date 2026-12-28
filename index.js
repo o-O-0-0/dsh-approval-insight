@@ -67,15 +67,16 @@ function gateMessage(status) {
 /**
  * Fail-closed request admission through the host connection service. The
  * pattern mirrors the reviewed dsh-ai-review request gate:
- *   - ctx.inject(['connection', 'connection.authentication'], ...) gives a
- *     context allowed to read connection.admit on DSH >= 0.2.3;
+ *   - ctx.inject(['connection', 'connection:authentication'], ...) gives a
+ *     context allowed to read connection.admit on DSH 0.4+ (the associated
+ *     service key uses ':' since v0.4.0-alpha.1);
  *   - admit() returning a peer is the only pass;
  *   - no connection service / thrown check / unknown answer => refuse.
  */
 function createRequestGate(ctx) {
   let gateCtx
   const scope = typeof ctx?.inject === 'function'
-    ? ctx.inject(['connection', 'connection.authentication'], (loginCtx) => {
+    ? ctx.inject(['connection', 'connection:authentication'], (loginCtx) => {
         gateCtx = loginCtx
         return () => { if (gateCtx === loginCtx) gateCtx = undefined }
       })

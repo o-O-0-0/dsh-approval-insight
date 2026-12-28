@@ -16,7 +16,7 @@ It does not change approval policy, approval decisions, or any button on the app
 
 ## Requirements
 
-- DeepSeek Harness `0.3.0-rc.5` (the version this bundle was built and tested against; the manifest declares `engines.dsh: ^0.3.0-rc.5`). The client relies on DSH client slots and internal session data that may change in later releases.
+- DeepSeek Harness `0.4.0-rc.1` (the version this update was verified against; the manifest declares `engines.dsh: ^0.4.0-rc.1`). The client relies on DSH client slots and internal session data that may change in later releases. DSH 0.3.x is no longer declared after the `connection:authentication` Cordis key migration.
 - No npm runtime dependencies and no build step. Node.js 22+ is only needed to run the tests.
 
 ## Install
@@ -77,7 +77,7 @@ Allow / Reject remain DSH’s own buttons. The plugin adds none of its own autho
 - If the call is outside the loaded Chat snapshot (for example paged-out history), the plugin says the step context is unavailable and still shows the decision rules.
 - The AI explanation is speculation produced by the same session model (not an independent reviewer). Treat it as a reading aid, never as a guarantee or a security decision.
 - Long approval reason text in the headline is rendered by DSH itself; this plugin does not replace the stock approval card or its result handling.
-- Developed against DSH `0.3.0-rc.5`; newer DSH internals may need an update.
+- Developed against DSH `0.4.0-rc.1`; newer DSH internals may need an update.
 
 ## Development
 
